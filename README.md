@@ -1,17 +1,13 @@
 # Tiny checkers engine
 
-An 8x8 English draughts engine in under 4 KB of Python, written for the
-make.fun tiny-checkers-01 competition.
+An 8x8 English draughts engine in under 4 KB of Python.
 
-`main.py` is the whole engine: 32-square bitboards, forced captures with
-multi-jumps, negamax with alpha-beta pruning, quiescence search, a
-transposition table and iterative deepening under a fixed node budget
-(20,000 nodes a move), so play is fully deterministic. It talks to the
-competition env over HTTP (`MAKEFUN_ENV_URL`): `POST /game` for the game
-in play, `POST /move` to send a move such as `c3d4` or `a3c5e7`.
+- 32-square bitboards; compulsory captures, multi-jumps, and crowning ends the move
+- negamax with alpha-beta pruning, quiescence search, a transposition table,
+  and killer-move plus history ordering
+- iterative deepening under a fixed 20,000-node budget per move: no clock and
+  no randomness, so a replayed trial plays exactly the same moves
+- evaluation: men 100, kings 130, piece-square tables, and a trade term that
+  grows as pieces leave the board
 
-## Files
-
-- `main.py` — the engine (<= 4096 bytes)
-- `LICENSE` — MIT
-- `.makefun/owner.json` — entry wallet for the make.fun account
+Play: read `MAKEFUN_ENV_URL`, poll `/game`, answer with `/move`.

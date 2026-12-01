@@ -1,139 +1,207 @@
-import json,os,sys,urllib.request as u
-E=os.environ.get("MAKEFUN_ENV_URL") or sys.exit("no env")
-def post(p,b):
- r=u.Request(E+p,data=json.dumps(b).encode(),headers={"content-type":"application/json"})
- try:
-  with u.urlopen(r) as x:return json.load(x)
- except Exception as e:sys.exit(f"{p}: {e}")
-F="abcdefgh";D=((1,-1),(1,1),(-1,-1),(-1,1))
-S=[[-1]*4 for _ in range(32)];J=[[-1]*4 for _ in range(32)]
+import os,json,urllib.request as u
+U=os.environ['MAKEFUN_ENV_URL']
+def P(p,d):
+ q=u.Request(U+p,data=json.dumps(d).encode(),headers={'Content-Type':'application/json'})
+ return json.loads(u.urlopen(q).read())
+A=[0,0,2,4,7,11,16,0]
+F='abcdefgh'
+def RF(s):
+ return s>>2,(s&3)*2+(s>>2&1)
+def NB(s,dr,df):
+ r,f=RF(s)
+ r+=dr
+ f+=df
+ return r*4+(f-(r&1))//2 if 0<=r<8 and 0<=f<8 else -1
+D=((1,-1),(1,1),(-1,-1),(-1,1))
+PM=[0]*32
+PK=[0]*32
+JT=[0]*32
 for s in range(32):
- r,f=s>>2,(s&3)*2+(s>>2&1)
- for d,(a,b) in enumerate(D):
-  x,y=r+a,f+b
-  if 0<=x<8 and 0<=y<8:S[s][d]=x*4+(y>>1)
-  x,y=r+2*a,f+2*b
-  if 0<=x<8 and 0<=y<8:J[s][d]=x*4+(y>>1)
-A=[0,0,2,4,7,11,16,0];MN=[0]*32;KN=[0]*32
-for s in range(32):
- r,f=s>>2,(s&3)*2+(s>>2&1)
- m=A[r]
- if 2<=r<=5 and 2<=f<=5:m+=3
- if f==0 or f==7:m-=1
- if r==0:m+=8 if f in(2,6) else 4 if f==4 else 0
- MN[s]=m;c=min(f,7-f)+min(r,7-r);KN[s]=3*c-6
-MT=100000;N=[0];TT={};KL={};LIM=20000
-def ev(B,W,K,sd):
- a=0;p=0;b=B
- while b:
-  l=b&-b;s=l.bit_length()-1;b^=l
-  if (K>>s)&1:a+=130;p+=KN[s]
-  else:a+=100;p+=MN[s]
- w=W
- while w:
-  l=w&-w;s=l.bit_length()-1;w^=l
-  if (K>>s)&1:a-=130;p-=KN[31-s]
-  else:a-=100;p-=MN[31-s]
- n=B.bit_count()+W.bit_count();s=a+p+a*(24-n)//96
- return s if sd==0 else -s
-def jm(st,sq,kg,ds,oc,en,pa,cp,out,sd):
- f=False
- for d in ds:
-  la=J[sq][d]
-  if la<0 or (oc>>la)&1:continue
-  md=S[sq][d]
-  if not (en>>md)&1:continue
-  f=True;nm=1<<md;cr=(not kg) and ((la>=28) if sd==0 else (la<4))
-  if cr:out.append((pa+(la,),cp|nm))
-  else:jm(st,la,kg,ds,oc&~nm,en&~nm,pa+(la,),cp|nm,out,sd)
- if not f and cp:out.append((pa,cp))
-def gn(B,W,K,sd):
- us=B if sd==0 else W;en=W if sd==0 else B;oc=B|W;out=[];m=us
- while m:
-  l=m&-m;s=l.bit_length()-1;m^=l;k=(K>>s)&1
-  ds=(0,1,2,3) if k else ((0,1) if sd==0 else (2,3))
-  jm(s,s,k,ds,oc&~(1<<s),en,(s,),0,out,sd)
- if out:return out
- m=us
- while m:
-  l=m&-m;s=l.bit_length()-1;m^=l;k=(K>>s)&1
-  ds=(0,1,2,3) if k else ((0,1) if sd==0 else (2,3))
-  for d in ds:
-   t=S[s][d]
-   if t>=0 and not (oc>>t)&1:out.append(((s,t),0))
- return out
-def ap(B,W,K,sd,mv):
- p,c=mv;f=p[0];t=p[-1];wk=(K>>f)&1
- if sd==0:
-  B&=~(1<<f);W&=~c;cr=(not wk) and t>=28;B|=1<<t
- else:
-  W&=~(1<<f);B&=~c;cr=(not wk) and t<4;W|=1<<t
- K=K&~(1<<f)|(1<<t) if wk or cr else K&~(1<<f)
- return B,W,K
-def sc(B,W,K,sd,dep,al,be,ply):
+ r,f=RF(s)
+ PM[s]=A[r]+(3 if 2<=r<6 and 2<=f<6 else 0)-(f in(0,7))+(8 if r==0 and f in(2,6) else 4 if r==0 and f==4 else 0)
+ PK[s]=3*(min(f,7-f)+min(r,7-r))-6
+ j=[]
+ for dr,df in D:
+  m=NB(s,dr,df)
+  if m>=0:j.append((dr,m,NB(m,dr,df)))
+ JT[s]=tuple(j)
+def JM(B,W,K,sd,s,pa,out):
+ kg=K>>s&1
+ fw=1 if sd==0 else -1
+ E=W if sd==0 else B
+ O=B|W
+ fd=0
+ for dr,m,t in JT[s]:
+  if t<0:continue
+  if not kg and dr!=fw:continue
+  if not E>>m&1 or O>>t&1:continue
+  fd=1
+  nb,nw=B,W
+  if sd==0:
+   nb=nb&~(1<<s)|1<<t
+   nw&=~(1<<m)
+  else:
+   nw=nw&~(1<<s)|1<<t
+   nb&=~(1<<m)
+  nk=K&~(1<<s)&~(1<<m)
+  pr=not kg and ((sd==0 and t>27) or (sd==1 and t<4))
+  if kg or pr:nk|=1<<t
+  if pr:out.append((pa+[t],nb,nw,nk))
+  else:JM(nb,nw,nk,sd,t,pa+[t],out)
+ if not fd and len(pa)>1:
+  out.append((pa,B,W,K))
+def GC(B,W,K,sd):
+ o=[]
+ x=B if sd==0 else W
+ while x:
+  b=x&-x
+  x^=b
+  s=b.bit_length()-1
+  JM(B,W,K,sd,s,[s],o)
+ return o
+def GQ(B,W,K,sd):
+ o=[]
+ x=B if sd==0 else W
+ fw=1 if sd==0 else -1
+ while x:
+  b=x&-x
+  x^=b
+  s=b.bit_length()-1
+  kg=K>>s&1
+  for dr,t,_ in JT[s]:
+   if not kg and dr!=fw:continue
+   if (B|W)>>t&1:continue
+   nb,nw=B,W
+   if sd==0:
+    nb=nb&~(1<<s)|1<<t
+   else:
+    nw=nw&~(1<<s)|1<<t
+   nk=K&~(1<<s)
+   if kg or (sd==0 and t>27) or (sd==1 and t<4):nk|=1<<t
+   o.append(([s,t],nb,nw,nk))
+ return o
+def GN(B,W,K,sd):
+ c=GC(B,W,K,sd)
+ return c if c else GQ(B,W,K,sd)
+def EV(B,W,K):
+ d=0
+ mt=0
+ pc=0
+ for M,S in ((B,0),(W,1)):
+  x=M
+  while x:
+   b=x&-x
+   x^=b
+   s=b.bit_length()-1
+   pc+=1
+   if K&b:
+    q=130
+    v=130+PK[s]
+   else:
+    q=100
+    v=100+PM[s if S==0 else 31-s]
+   if S==0:
+    d+=v
+    mt+=q
+   else:
+    d-=v
+    mt-=q
+ return d+mt*(24-pc)//96
+N=[0];LIM=20000;TT={};KL={};HI={}
+class BO(Exception):pass
+def SC(B,W,K,sd,dp,al,be,pl):
  N[0]+=1
- if N[0]>LIM:raise TimeoutError
- k=(B,W,K,sd);e=TT.get(k)
- if e and e[0]>=dep:
-  _,s,fl,_,_=e
-  if fl==0:return s
-  if fl==1 and s>=be:return s
-  if fl==2 and s<=al:return s
- mv=gn(B,W,K,sd)
- if not mv:return -MT+ply
- if dep<=0:
-  mv=[x for x in mv if x[1]]
-  if not mv:return ev(B,W,K,sd)
- bt=None
- if e:bt=(e[3],e[4])
- def o(x):
-  if bt and x[0][0]==bt[0] and x[0][-1]==bt[1]:return -99999
-  if KL.get(ply)==(x[0][0],x[0][-1]):return -99998
-  v=0;c=x[1]
-  while c:
-   l=c&-c;s=l.bit_length()-1;c^=l;v+=130 if (K>>s)&1 else 100
-  return -v
- mv.sort(key=o);bs=-MT;a=al
- for x in mv:
-  B2,W2,K2=ap(B,W,K,sd,x)
-  s=-sc(B2,W2,K2,sd^1,dep-1,-be,-a,ply+1)
-  if s>bs:bs=s;bt=(x[0][0],x[0][-1])
-  if bs>a:a=bs
-  if a>=be:KL[ply]=(x[0][0],x[0][-1]);break
- fl=2 if bs<=al else 1 if bs>=be else 0
- TT[k]=(dep,bs,fl,bt[0],bt[1])
- return bs
-def bm(B,W,K,sd):
- mv=gn(B,W,K,sd)
- if len(mv)==1:return mv[0]
- N[0]=0;best=mv[0];d=1
- while d<40:
+ if N[0]>LIM:
+  raise BO
+ ky=(B,W,K,sd)
+ e=TT.get(ky)
+ bp=None
+ if e and e[0]>=dp:
+  bp=e[3]
+  if e[2]==0:
+   return e[1]
+  if e[2]==1:
+   al=max(al,e[1])
+  else:
+   be=min(be,e[1])
+  if al>=be:
+   return e[1]
+ if dp<=0:
+  v=EV(B,W,K)*(1 if sd==0 else -1)
+  if v>=be:
+   return v
+  al=max(al,v)
+  ms=GC(B,W,K,sd)
+  if not ms:
+   if GQ(B,W,K,sd):
+    return v
+   return -99999+pl
+ else:
+  ms=GN(B,W,K,sd)
+  if not ms:
+   return -99999+pl
+ a0=al
+ bv=-10**9
+ for m in sorted(ms,key=lambda m:(m[0]==bp)*1000000+1000*(len(m[0])-1)+(m[0] in KL.get(pl,()))*5000+HI.get((m[0][0],m[0][-1]),0),reverse=True):
+  v=-SC(m[1],m[2],m[3],1-sd,dp-1,-be,-al,pl+1)
+  if v>bv:
+   bv=v
+   bp=m[0]
+  al=max(al,v)
+  if al>=be:
+   if len(m[0])==2:
+    KL[pl]=([m[0]]+KL.get(pl,[]))[:2]
+    HI[(m[0][0],m[0][-1])]=HI.get((m[0][0],m[0][-1]),0)+dp*dp
+   break
+ TT[ky]=(dp,bv,0 if a0<bv<be else 1 if bv>=be else 2,bp)
+ return bv
+def BM(B,W,K,sd):
+ ms=GN(B,W,K,sd)
+ if not ms:
+  return None
+ if len(ms)==1:
+  return ms[0]
+ bs=ms[0]
+ d=1
+ while N[0]<LIM:
   try:
-   bs=-MT;bb=None
-   for x in mv:
-    B2,W2,K2=ap(B,W,K,sd,x)
-    s=-sc(B2,W2,K2,sd^1,d-1,-MT,MT,1)
-    if s>bs:bs=s;bb=x
-   best=bb;d+=1
-  except TimeoutError:break
- return best
-def ps(po):
- t=po.split();B=0;W=0;K=0
- for i,ch in enumerate(t[0]):
-  if ch=='b':B|=1<<i
-  elif ch=='B':B|=1<<i;K|=1<<i
-  elif ch=='w':W|=1<<i
-  elif ch=='W':W|=1<<i;K|=1<<i
- return B,W,K,0 if t[1]=='b' else 1
-def nm(sq):
- r,f=sq>>2,(sq&3)*2+(sq>>2&1)
+   bv=-10**9
+   bb=bs
+   al=-10**9
+   for m in sorted(ms,key=lambda m:len(m[0]),reverse=True):
+    v=-SC(m[1],m[2],m[3],1-sd,d-1,-10**9,-al,1)
+    if v>bv:
+     bv=v
+     bb=m
+    al=max(al,v)
+   bs=bb
+   d+=1
+  except BO:
+   break
+ return bs
+def NM(s):
+ r,f=RF(s)
  return F[f]+str(r+1)
-while True:
- g=post("/game",{})
- if g["status"]=="done":break
- while g["status"]=="your_move":
-  B,W,K,sd=ps(g["position"])
-  mv=bm(B,W,K,sd)
-  g=post("/move",{"game":g["game"],"move":"".join(nm(s) for s in mv[0])})
- print(f"game {g['game']}: {g['outcome']} by {g['reason']}",file=sys.stderr)
-print(f"done: {g.get('wins')} won, {g.get('draws')} drawn, {g.get('losses')} lost",file=sys.stderr)
+cg=-1
+while 1:
+ g=P('/game',{})
+ if g.get('status')=='done':
+  break
+ st,sd,_=g['position'].split();sd=sd=='w'
+ B=W=K=0
+ for i,ch in enumerate(st):
+  if ch!='.':
+   t=1<<i
+   if ch in 'bB':
+    B|=t
+   else:
+    W|=t
+   if ch.isupper():
+    K|=t
+ if g['game']!=cg:cg=g['game'];TT.clear();KL.clear();HI.clear()
+ N[0]=0
+ m=BM(B,W,K,sd)
+ if m is None:
+  P('/resign',{'game':g['game']})
+ else:
+  P('/move',{'game':g['game'],'move':''.join(NM(x) for x in m[0])})
